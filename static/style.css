@@ -694,6 +694,9 @@ h1, h2, h3 { margin: 0; }
 .waiting-dots i:nth-child(2) { animation-delay: 0.16s; }
 .waiting-dots i:nth-child(3) { animation-delay: 0.32s; }
 .locked-panel .fine { margin-top: 9px; }
+.remind-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; margin-top: 12px; }
+.remind-row .fine { margin: 0; max-width: 380px; }
+.remind-row.is-start { justify-content: flex-start; margin: 2px 0 12px; }
 
 .answers-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
 .answer-card {
@@ -731,6 +734,7 @@ h1, h2, h3 { margin: 0; }
 .reveal-foot { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 21px; text-align: center; }
 .reveal-foot .btn { min-width: 250px; }
 .reveal-foot .fine { margin: 0; }
+.reveal-foot .btn.remind-btn { width: auto; min-width: 0; }
 .game-footnote { margin-top: 17px; text-align: center; color: var(--muted); font-size: 0.75rem; line-height: 1.5; }
 
 /* ------------------------------------------------------------------ */

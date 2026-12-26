@@ -62,6 +62,7 @@ const S = {
 
 let savedRooms = loadSavedRooms();
 let toastTimer = null;
+let lastRemindAt = 0;
 
 /* ------------------------------ small helpers ------------------------------ */
 
@@ -90,6 +91,54 @@ function normalizeCode(value) {
 
 function inviteLink(code) {
   return `${location.origin}${location.pathname}?room=${encodeURIComponent(code)}`;
+}
+
+/* ------------------------------ remind partner ------------------------------ */
+
+const REMIND_COOLDOWN_MS = 12000;
+
+function remindRow(partnerName, hint, extraClass = '') {
+  if (!partnerName) return '';
+  const note = hint === undefined
+    ? `Closed their tab? Send ${esc(partnerName)} a nudge with the room link.`
+    : hint;
+  return `
+    <div class="remind-row ${extraClass}">
+      <button type="button" class="btn btn-secondary btn-small remind-btn" data-action="remind">${icon('bell')} Remind ${esc(partnerName)}</button>
+      ${note ? `<span class="fine">${note}</span>` : ''}
+    </div>`;
+}
+
+async function remindPartner() {
+  if (!S.state || !S.state.partner) return;
+  const partnerName = S.state.partner.name || 'your person';
+  const url = inviteLink(S.state.code);
+  if (Date.now() - lastRemindAt < REMIND_COOLDOWN_MS) {
+    toast(`You just reminded ${partnerName}. Give them a moment.`);
+    return;
+  }
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({
+        title: 'It Starts With Us',
+        text: `${partnerName}, it’s your turn in It Starts With Us 💞 Open our room and pick up where we left off:`,
+        url,
+      });
+      lastRemindAt = Date.now();
+      toast(`Reminder sent to ${partnerName}.`);
+      return;
+    } catch (error) {
+      if (error && error.name === 'AbortError') return;
+    }
+  }
+  const ok = await copyText(`${partnerName}, it’s your turn in It Starts With Us 💞 Open our room and pick up where we left off: ${url}`);
+  if (ok) lastRemindAt = Date.now();
+  toast(
+    ok
+      ? `Reminder copied. Paste it to ${partnerName} in any chat.`
+      : `Could not copy the reminder. Send ${partnerName} the room code ${S.state.code}.`,
+    ok ? '' : 'error',
+  );
 }
 
 /* ------------------------------ saved rooms ------------------------------ */
@@ -971,7 +1020,7 @@ function renderGame(state) {
       ? `See our results ${icon('heart')}`
       : `Next ${unit} ${icon('arrow')}`;
   const nextFoot = round.you_ready
-    ? `<p class="fine">${esc(partner.name)} is still reading. You’ll move on together.</p>`
+    ? `<p class="fine">${esc(partner.name)} is still reading. You’ll move on together.</p>${remindRow(partner.name)}`
     : '';
 
   let body = '';
@@ -987,6 +1036,7 @@ function renderGame(state) {
             Waiting for ${esc(partner.name)} to lock in their answer
           </div>
           <p class="fine">Their answer will appear the moment they lock it in.</p>
+          ${remindRow(partner.name)}
         </div>`;
     } else if (kind === 'thisorthat') {
       body = `${readyNote}${choiceCards(question)}`;
@@ -1510,6 +1560,7 @@ function tttCard(state) {
         ${scoreLine(state, ttt)}
       </div>
       <p class="ttt-status ${ttt.winner ? 'is-over' : ''}">${status}</p>
+      ${state.partner && !ttt.winner && !ttt.your_turn ? remindRow(partner.name, '', 'is-start') : ''}
       <div class="ttt-board" role="group" aria-label="Tic-tac-toe board">${cells}</div>
       <button type="button" class="btn btn-secondary btn-small ttt-reset" data-action="ttt-reset">New board</button>
     </section>`;
@@ -1581,6 +1632,8 @@ function twentyCard(state) {
   const game = state.twenty;
   if (!game) return '';
   let body = '';
+  const partnerName = state.partner ? state.partner.name : '';
+  let waitingForPartner = false;
   if (!game.started) {
     body = `
       <div class="empty-note">${icon('heart')}<span>One of you gets a secret word. The other asks up to 20 yes-or-no questions and tries to guess it.</span></div>
@@ -1595,6 +1648,7 @@ function twentyCard(state) {
     if (game.status === 'asking') {
       if (isPicker) {
         statusText = `Waiting for ${esc(game.guesser_name)} to ask a yes-or-no question.`;
+        waitingForPartner = true;
       } else {
         statusText = `Ask a yes-or-no question, or make a guess. ${plural(game.left, 'question')} left.`;
         controls = `
@@ -1621,6 +1675,7 @@ function twentyCard(state) {
           </div>`;
       } else {
         statusText = `Waiting for ${esc(game.picker_name)} to answer your question…`;
+        waitingForPartner = true;
       }
     } else {
       let result;
@@ -1648,6 +1703,7 @@ function twentyCard(state) {
     body = `
       ${isPicker && active ? `<div class="twenty-secret-box">${icon('lock')} Your secret word: <b>${esc(game.secret)}</b></div>` : ''}
       ${statusText ? `<p class="twenty-status">${statusText}</p>` : ''}
+      ${waitingForPartner ? remindRow(partnerName, '', 'is-start') : ''}
       ${controls}
       ${log ? `<ul class="twenty-log">${log}</ul>` : ''}`;
   }
@@ -2368,6 +2424,10 @@ async function handleActionClick(event) {
   }
   if (action === 'share-link') {
     shareInvite();
+    return;
+  }
+  if (action === 'remind') {
+    remindPartner();
     return;
   }
   if (action === 'open-meeting') {
