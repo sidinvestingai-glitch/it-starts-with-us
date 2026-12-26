@@ -479,6 +479,7 @@ h1, h2, h3 { margin: 0; }
 }
 .pack-icon-mixed { background: #fbe3df; }
 .pack-icon-deep { background: #eae4f7; }
+.pack-icon-intimate { background: #fbe0e4; }
 .pack-icon-playful { background: #fbeccf; }
 .pack-icon-memories { background: #fde4d3; }
 .pack-icon-future { background: #e1efe5; }
@@ -648,6 +649,7 @@ h1, h2, h3 { margin: 0; }
   font-size: 0.67rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1;
 }
 .q-badge-deep { background: #ece7f8; color: #5d4b94; }
+.q-badge-intimate { background: #fbe0e4; color: #a03a54; }
 .q-badge-playful { background: #fcefd4; color: #90621c; }
 .q-badge-memories { background: #fbe3d7; color: #974c34; }
 .q-badge-future { background: #e2f0e6; color: #3b6e4d; }

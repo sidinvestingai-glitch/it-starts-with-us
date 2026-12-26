@@ -7,6 +7,7 @@
 const PACKS = [
   { id: 'mixed', name: 'A bit of everything', desc: 'Deep, playful, nostalgic, and dreamy — all in one.', emoji: '✨' },
   { id: 'deep', name: 'Deep talks', desc: 'Gentle questions that bring you closer.', emoji: '🌙' },
+  { id: 'intimate', name: 'Close & intimate', desc: 'Tender, flirty questions for when it is just the two of you.', emoji: '💋' },
   { id: 'playful', name: 'Playful & silly', desc: 'Silly scenarios and laughs for long calls.', emoji: '🎈' },
   { id: 'memories', name: 'Our memories', desc: 'Revisit the moments that made you, you two.', emoji: '📷' },
   { id: 'future', name: 'Dreams ahead', desc: 'Dream a little about what comes next.', emoji: '🧭' },

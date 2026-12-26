@@ -2,6 +2,7 @@
 
 CATEGORY_META = {
     "deep": {"label": "Deep talks"},
+    "intimate": {"label": "Intimate"},
     "playful": {"label": "Playful & silly"},
     "memories": {"label": "Our memories"},
     "future": {"label": "Dreams ahead"},
@@ -27,6 +28,46 @@ _QUESTIONS = {
         "What does a really good ordinary day together look like to you?",
         "What is a moment lately when you felt proud of us?",
         "What is something you have never told me that you would like to share tonight?",
+        "What do you think are my top priorities in life right now, and did I get them right?",
+        "What is something about the way I love you that you hope I never change?",
+        "Is there a fear about us that you have not said out loud yet?",
+        "What is a hard season in your life that you would like me to understand better?",
+        "When do you feel most like a team with me?",
+        "What is something you wish I asked you about more often?",
+        "How does the way you grew up show up in how you love?",
+        "What is a moment when you felt really proud of me?",
+        "What is one thing you have changed your mind about since we met?",
+        "What do you need from me on a bad day, and what do you need on a good one?",
+        "When do you feel most taken care of by me?",
+        "What is something we are better at now than when we started?",
+        "Is there anything you hold back from telling me to keep the peace?",
+        "What is a dream you gave up on, and would you like to pick it up again?",
+        "How do you want us to handle disagreements when we are far apart?",
+        "What is something you forgive me for that I may not know about?",
+        "What part of your inner world do you wish I knew more about?",
+        "What kind of old couple do you hope we become?",
+    ],
+    "intimate": [
+        "What is a small touch of mine that you can still feel from memory?",
+        "When do you feel most wanted by me?",
+        "What is something I wear that makes you want to pull me closer?",
+        "What is your favorite way to be kissed?",
+        "What is a moment when you felt really close to me from far away?",
+        "What song makes you want to slow dance with me, cheek to cheek?",
+        "What is something you want me to whisper to you more often?",
+        "Where would you love us to spend a whole lazy morning in bed with nowhere to be?",
+        "What is a flirty message that always gets your attention?",
+        "What is something you would like us to try together for the first time?",
+        "How do you like to be held after a long, hard day?",
+        "What is a part of you that you feel most confident about?",
+        "What is your favorite memory of us being close?",
+        "What makes you feel safest when we are close?",
+        "What is something you want more of when we are finally in the same place?",
+        "What is a way I can make you feel special tonight from far away?",
+        "What is your favorite place on me to rest your hand?",
+        "What is a kiss you would like to give me right now?",
+        "What is a look I give you that you love?",
+        "What is something that always makes you want to be close to me?",
     ],
     "playful": [
         "If we could teleport to each other for just ten minutes, what would we do?",
@@ -107,4 +148,4 @@ BUILTIN = [
 ]
 
 BUILTIN_COUNTS = {category: len(texts) for category, texts in _QUESTIONS.items()}
-PACK_KEYS = ("mixed", "deep", "playful", "memories", "future", "littlethings", "adventures", "custom")
+PACK_KEYS = ("mixed", "deep", "intimate", "playful", "memories", "future", "littlethings", "adventures", "custom")
