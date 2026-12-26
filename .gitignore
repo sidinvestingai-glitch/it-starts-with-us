@@ -1,0 +1,9 @@
+# Local data: room database, scores and uploaded photos
+data/
+
+# Local tunnel program (only for the temporary link)
+tools/cloudflared.exe
+
+# Python cache
+__pycache__/
+*.pyc
