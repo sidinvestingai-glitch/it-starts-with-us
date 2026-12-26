@@ -585,6 +585,7 @@ function onState(state, force = false) {
     S.renderKey = key;
     renderRoom(state);
   }
+  if (ctxChanged && !force) window.scrollTo(0, 0);
   renderExtras(state);
   updateCountdown();
 }
