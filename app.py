@@ -62,6 +62,7 @@ MAX_NOTES = 60
 MAX_CAPTION_LEN = 160
 MAX_MEMORIES = 40
 MAX_IMAGE_BYTES = 3 * 1024 * 1024
+PHOTO_PUZZLE_SIZE = 3
 PHOTO_NAME_RE = re.compile(r"^[a-f0-9]{24}\.(?:jpg|png|gif|webp)$")
 UPLOAD_DIR = os.path.join(DATA_DIR, "uploads")
 
@@ -76,6 +77,7 @@ CREATE TABLE IF NOT EXISTS rooms (
     date_pick TEXT NOT NULL DEFAULT '',
     twenty TEXT NOT NULL DEFAULT '',
     draw TEXT NOT NULL DEFAULT '',
+    photo_puzzle TEXT NOT NULL DEFAULT '',
     pack TEXT NOT NULL DEFAULT 'mixed',
     question_count INTEGER NOT NULL DEFAULT 8,
     game_questions TEXT NOT NULL DEFAULT '[]',
@@ -212,7 +214,7 @@ def init_db() -> None:
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(rooms)")}
         if "game_kind" not in columns:
             conn.execute("ALTER TABLE rooms ADD COLUMN game_kind TEXT NOT NULL DEFAULT 'questions'")
-        for column in ("ttt", "tod", "date_pick", "twenty", "draw"):
+        for column in ("ttt", "tod", "date_pick", "twenty", "draw", "photo_puzzle"):
             if column not in columns:
                 conn.execute(f"ALTER TABLE rooms ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
         conn.commit()
@@ -546,6 +548,58 @@ def ttt_public(room, players: list, player_id: str) -> dict:
         "can_play": bool(my_mark),
         "your_wins": game["wins"].get(my_mark, 0) if my_mark else 0,
         "partner_wins": game["wins"].get(partner_mark, 0) if partner_mark else 0,
+    }
+
+
+def load_photo_puzzle(room):
+    data = json_dict(room["photo_puzzle"]) if room["photo_puzzle"] else {}
+    order = data.get("order")
+    memory_id = data.get("memory_id")
+    total = PHOTO_PUZZLE_SIZE * PHOTO_PUZZLE_SIZE
+    if not isinstance(memory_id, str) or not memory_id:
+        return None
+    if not isinstance(order, list) or len(order) != total:
+        return None
+    if not all(isinstance(piece, int) and not isinstance(piece, bool) and 0 <= piece < total for piece in order):
+        return None
+    if sorted(order) != list(range(total)):
+        return None
+    return {
+        "memory_id": memory_id,
+        "size": PHOTO_PUZZLE_SIZE,
+        "order": order,
+        "moves": safe_int(data.get("moves"), 0),
+        "solved": all(piece == index for index, piece in enumerate(order)),
+    }
+
+
+def scrambled_puzzle_order() -> list[int]:
+    total = PHOTO_PUZZLE_SIZE * PHOTO_PUZZLE_SIZE
+    while True:
+        order = list(range(total))
+        random.shuffle(order)
+        misplaced = sum(1 for index, piece in enumerate(order) if index != piece)
+        if misplaced >= total - 2:
+            return order
+
+
+def photo_puzzle_public(conn: sqlite3.Connection, room, player_id: str):
+    game = load_photo_puzzle(room)
+    if not game:
+        return None
+    row = conn.execute(
+        "SELECT * FROM memories WHERE id = ? AND room_code = ?", (game["memory_id"], room["code"])
+    ).fetchone()
+    if row is None or not row["image"]:
+        return None
+    return {
+        "memory_id": row["id"],
+        "image_url": f"/photos/{row['image']}",
+        "caption": row["caption"],
+        "size": game["size"],
+        "order": game["order"],
+        "moves": game["moves"],
+        "solved": game["solved"],
     }
 
 
@@ -1036,6 +1090,7 @@ def build_state(conn: sqlite3.Connection, code: str, player_id: str) -> dict:
         "date_pick": date_pick_public(room),
         "twenty": twenty_public(room, players, player_id),
         "draw": draw_public(room, players, player_id),
+        "photo_puzzle": photo_puzzle_public(conn, room, player_id),
         "server_now": iso(now),
     }
 
@@ -1623,6 +1678,75 @@ def draw_and_guess(room_code: str):
     return jsonify(state)
 
 
+@app.post("/api/rooms/<room_code>/photo-puzzle")
+def photo_puzzle(room_code: str):
+    data = body_json()
+    action = data.get("action")
+    with closing(connect()) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            room = get_room(conn, room_code)
+            player = auth_player(conn, room, require_token())
+            stamp = now_iso()
+            if action == "start":
+                memory_id = str(data.get("memory_id") or "")
+                row = conn.execute(
+                    "SELECT * FROM memories WHERE id = ? AND room_code = ?", (memory_id, room["code"])
+                ).fetchone()
+                if row is None or not row["image"]:
+                    raise ApiError("Pick a photo from your memory wall first.", 404)
+                game = {
+                    "memory_id": row["id"],
+                    "size": PHOTO_PUZZLE_SIZE,
+                    "order": scrambled_puzzle_order(),
+                    "moves": 0,
+                }
+            elif action in ("swap", "new"):
+                game = load_photo_puzzle(room)
+                if not game:
+                    raise ApiError("Pick a photo to start a puzzle first.", 409)
+                row = conn.execute(
+                    "SELECT image FROM memories WHERE id = ? AND room_code = ?",
+                    (game["memory_id"], room["code"]),
+                ).fetchone()
+                if row is None or not row["image"]:
+                    raise ApiError("That photo is no longer on your memory wall.", 409)
+                if action == "new":
+                    game = {
+                        "memory_id": game["memory_id"],
+                        "size": PHOTO_PUZZLE_SIZE,
+                        "order": scrambled_puzzle_order(),
+                        "moves": 0,
+                    }
+                else:
+                    if game["solved"]:
+                        raise ApiError("This puzzle is already complete. Shuffle it for a new one.", 409)
+                    try:
+                        first, second = int(data.get("a")), int(data.get("b"))
+                    except (TypeError, ValueError):
+                        raise ApiError("Please pick two pieces to swap.")
+                    total = PHOTO_PUZZLE_SIZE * PHOTO_PUZZLE_SIZE
+                    if not (0 <= first < total and 0 <= second < total) or first == second:
+                        raise ApiError("Please pick two different pieces.")
+                    order = game["order"]
+                    order[first], order[second] = order[second], order[first]
+                    game["order"] = order
+                    game["moves"] = int(game.get("moves", 0)) + 1
+                    game["solved"] = all(piece == index for index, piece in enumerate(order))
+            else:
+                raise ApiError("Please send a valid puzzle move.")
+            conn.execute(
+                "UPDATE rooms SET photo_puzzle = ?, updated_at = ? WHERE code = ?",
+                (json.dumps(game), stamp, room["code"]),
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        state = build_state(conn, room["code"], player["id"])
+    return jsonify(state)
+
+
 @app.post("/api/rooms/<room_code>/daily")
 def answer_daily(room_code: str):
     data = body_json()
@@ -1774,6 +1898,9 @@ def delete_memory(room_code: str, memory_id: str):
             if row["player_id"] != player["id"]:
                 raise ApiError("You can only remove memories you added.", 403)
             conn.execute("DELETE FROM memories WHERE id = ?", (memory_id,))
+            puzzle = load_photo_puzzle(room)
+            if puzzle and puzzle["memory_id"] == memory_id:
+                conn.execute("UPDATE rooms SET photo_puzzle = '' WHERE code = ?", (room["code"],))
             conn.execute("UPDATE rooms SET updated_at = ? WHERE code = ?", (now_iso(), room["code"]))
             conn.commit()
         except Exception:

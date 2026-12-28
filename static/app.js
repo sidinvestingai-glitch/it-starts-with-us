@@ -56,6 +56,7 @@ const S = {
   drawGuess: '',
   drawPending: [],
   drawQueue: null,
+  puzzleSel: null,
   extraKey: '',
   animateStage: false,
   clockOffset: 0,
@@ -309,6 +310,7 @@ function showHome(options = {}) {
   S.drawGuess = '';
   S.drawPending = [];
   S.drawQueue = null;
+  S.puzzleSel = null;
   S.extraKey = '';
   S.polling = false;
   S.busy = false;
@@ -529,6 +531,7 @@ function enterRoom(creds, initialState) {
   S.drawGuess = '';
   S.drawPending = [];
   S.drawQueue = null;
+  S.puzzleSel = null;
   S.extraKey = '';
   S.animateStage = true;
   S.busy = false;
@@ -1919,6 +1922,77 @@ function drawCard(state) {
     </section>`;
 }
 
+function photoPuzzleCard(state) {
+  const photos = (state.memories || []).filter((m) => m.image_url);
+  const puzzle = state.photo_puzzle || null;
+  const head = `
+    <div class="card-head">
+      <div>
+        <p class="eyebrow">Photo puzzle</p>
+        <h3 class="card-title">Our photo, in pieces</h3>
+      </div>
+    </div>`;
+
+  const photoButtons = (className, currentId) => photos.map((m) => `
+    <button type="button" class="${className} ${m.id === currentId ? 'is-current' : ''}" data-action="pz-photo" data-id="${esc(m.id)}" title="${esc(m.caption || 'Make this a puzzle')}">
+      <img src="${esc(m.image_url)}" alt="${esc(m.caption || 'Our photo')}" loading="lazy">
+      ${className === 'pz-photo' ? `<span class="pz-photo-cap">${esc(m.caption || 'Make this a puzzle')}</span>` : ''}
+    </button>`).join('');
+
+  const picker = (currentId) => photos.length > 1
+    ? `<details class="pz-picker"><summary>Choose another photo</summary><div class="pz-thumbs">${photoButtons('pz-thumb', currentId)}</div></details>`
+    : '';
+
+  if (puzzle) {
+    const size = puzzle.size || 3;
+    const total = size * size;
+    const caption = puzzle.caption || '';
+    const shuffleBtn = `<button type="button" class="btn btn-secondary btn-small" data-action="pz-new">${icon('spark')} Shuffle again</button>`;
+    if (puzzle.solved) {
+      return `
+        <section class="card extra-card pz-card">
+          ${head}
+          <div class="pz-result">
+            <img class="pz-result-img" src="${esc(puzzle.image_url)}" alt="${esc(caption || 'Our photo')}">
+            <span class="pz-solved-badge">Puzzle solved in ${plural(puzzle.moves, 'move')}!</span>
+          </div>
+          <div class="pz-actions">${shuffleBtn}</div>
+          ${picker(puzzle.memory_id)}
+        </section>`;
+    }
+    const selected = Number.isInteger(S.puzzleSel) && S.puzzleSel >= 0 && S.puzzleSel < total ? S.puzzleSel : null;
+    const tiles = (puzzle.order || []).map((piece, pos) => {
+      const col = piece % size;
+      const row = Math.floor(piece / size);
+      const isSelected = selected === pos;
+      return `
+        <button type="button" class="pz-tile ${isSelected ? 'is-selected' : ''}" data-action="pz-tile" data-pos="${pos}" aria-pressed="${isSelected}" aria-label="Puzzle piece ${pos + 1}">
+          <img src="${esc(puzzle.image_url)}" alt="" draggable="false" style="width:${size * 100}%;height:${size * 100}%;left:-${col * 100}%;top:-${row * 100}%;">
+        </button>`;
+    }).join('');
+    return `
+      <section class="card extra-card pz-card">
+        ${head}
+        <p class="pz-hint">${selected === null ? 'Tap one piece, then tap another to swap them. You can both move the pieces.' : 'Now tap the piece to swap with this one.'}</p>
+        <div class="pz-board" style="grid-template-columns: repeat(${size}, minmax(0, 1fr));" role="group" aria-label="Photo puzzle board">${tiles}</div>
+        <div class="pz-meta">
+          <span class="pz-moves">${plural(puzzle.moves, 'move')}</span>
+          ${shuffleBtn}
+        </div>
+        ${picker(puzzle.memory_id)}
+      </section>`;
+  }
+
+  const body = photos.length
+    ? `<p class="subtle">Tap a photo from your memory wall to turn it into a puzzle.</p><div class="pz-photos">${photoButtons('pz-photo', '')}</div>`
+    : `<div class="empty-note">${icon('heart')}<span>Add a photo to your memory wall first. Then you can turn it into a puzzle.</span></div>`;
+  return `
+    <section class="card extra-card pz-card">
+      ${head}
+      ${body}
+    </section>`;
+}
+
 function extrasKey(state) {
   let drawState = state.draw;
   if (drawState && drawState.you_are_drawer && drawState.status === 'drawing') {
@@ -1936,6 +2010,8 @@ function extrasKey(state) {
     state.date_pick,
     state.twenty,
     drawState,
+    state.photo_puzzle,
+    S.puzzleSel,
   ]);
 }
 
@@ -1959,6 +2035,7 @@ function renderExtras(state) {
       ${twentyCard(state)}
       ${dateCard(state)}
       ${drawCard(state)}
+      ${photoPuzzleCard(state)}
       ${memoriesCard(state)}
     </div>`;
   restoreFocus(focus);
@@ -2537,6 +2614,52 @@ async function handleActionClick(event) {
       if (S.busy) return;
       await runAction(target, async () => {
         const state = await api('DELETE', `/api/rooms/${encodeURIComponent(code)}/memories/${encodeURIComponent(target.dataset.id)}`, null, S.creds.token);
+        onState(state);
+      });
+      break;
+    }
+    case 'pz-photo': {
+      if (S.busy) return;
+      await runAction(target, async () => {
+        S.puzzleSel = null;
+        const state = await api('POST', `/api/rooms/${encodeURIComponent(code)}/photo-puzzle`, { action: 'start', memory_id: target.dataset.id }, S.creds.token);
+        S.extraKey = '';
+        onState(state);
+      });
+      break;
+    }
+    case 'pz-new': {
+      if (S.busy) return;
+      await runAction(target, async () => {
+        S.puzzleSel = null;
+        const state = await api('POST', `/api/rooms/${encodeURIComponent(code)}/photo-puzzle`, { action: 'new' }, S.creds.token);
+        S.extraKey = '';
+        onState(state);
+      });
+      break;
+    }
+    case 'pz-tile': {
+      if (S.busy) return;
+      const pos = Number(target.dataset.pos);
+      const puzzle = S.state.photo_puzzle;
+      if (!puzzle || puzzle.solved || !Number.isInteger(pos)) return;
+      if (!Number.isInteger(S.puzzleSel)) {
+        S.puzzleSel = pos;
+        S.extraKey = '';
+        renderExtras(S.state);
+        return;
+      }
+      if (S.puzzleSel === pos) {
+        S.puzzleSel = null;
+        S.extraKey = '';
+        renderExtras(S.state);
+        return;
+      }
+      const a = S.puzzleSel;
+      S.puzzleSel = null;
+      await runAction(target, async () => {
+        const state = await api('POST', `/api/rooms/${encodeURIComponent(code)}/photo-puzzle`, { action: 'swap', a, b: pos }, S.creds.token);
+        S.extraKey = '';
         onState(state);
       });
       break;
