@@ -22,12 +22,13 @@ const GAME_KINDS = [
   { id: 'puzzles', name: 'Puzzle night', desc: 'Riddles, word scrambles, and brain teasers.', emoji: '🧩' },
   { id: 'thisorthat', name: 'This or That', desc: 'Quick picks — see how alike you are.', emoji: '⚡' },
   { id: 'knowme', name: 'How well do you know me?', desc: 'One answers, the other guesses.', emoji: '🫶' },
+  { id: 'finish', name: 'Finish the line', desc: 'Fill in the blanks — then see how differently you two think.', emoji: '✍️' },
 ];
 const GAME_NAMES = Object.fromEntries(GAME_KINDS.map((g) => [g.id, g.name]));
 const GAME_EMOJI = Object.fromEntries(GAME_KINDS.map((g) => [g.id, g.emoji]));
 
 function roundUnit(kind) {
-  return kind === 'puzzles' ? 'puzzle' : kind === 'thisorthat' ? 'pick' : 'question';
+  return kind === 'puzzles' ? 'puzzle' : kind === 'thisorthat' ? 'pick' : kind === 'finish' ? 'line' : 'question';
 }
 const ROUND_CHOICES = [5, 8, 10];
 const SAVED_KEY = 'betweenus.savedRooms.v1';
@@ -855,8 +856,8 @@ function renderLobby(state) {
       </button>`;
   }).join('');
 
-  const countWord = isQuestions ? 'questions' : kind === 'puzzles' ? 'puzzles' : 'picks';
-  const countTitle = isQuestions ? 'How many questions?' : kind === 'puzzles' ? 'How many puzzles?' : 'How many picks?';
+  const countWord = isQuestions ? 'questions' : kind === 'puzzles' ? 'puzzles' : kind === 'finish' ? 'lines' : 'picks';
+  const countTitle = isQuestions ? 'How many questions?' : kind === 'puzzles' ? 'How many puzzles?' : kind === 'finish' ? 'How many lines?' : 'How many picks?';
   const countButtons = ROUND_CHOICES.map((count) => {
     const selected = state.question_count === count;
     return `
@@ -1073,7 +1074,7 @@ function renderGame(state) {
         ${readyNote}
         <form id="answer-form" class="answer-form">
           <label class="sr-only" for="answer-input">Your answer</label>
-          <textarea id="answer-input" name="text" rows="4" maxlength="300" placeholder="Write from the heart…">${esc(S.answerDraft)}</textarea>
+          <textarea id="answer-input" name="text" rows="4" maxlength="300" placeholder="${kind === 'finish' ? 'Finish the line…' : 'Write from the heart…'}">${esc(S.answerDraft)}</textarea>
           <div class="answer-foot">
             <span class="fine"><span id="answer-count">${S.answerDraft.length}</span>/300 · Only ${esc(partner.name)} will see this, after they answer too.</span>
             <button type="submit" class="btn btn-primary">Lock in my answer ${icon('lock')}</button>
@@ -1208,14 +1209,14 @@ function renderGame(state) {
       </div>`;
   }
 
-  const footnote = kind === 'questions'
+  const footnote = kind === 'questions' || kind === 'finish'
     ? '10 sparks for each answer · a heart gives your person 5 extra · just for fun'
     : kind === 'puzzles'
       ? '10 sparks for a correct answer · just for fun'
       : kind === 'knowme'
         ? '10 sparks each · a correct guess gives 10 extra · just for fun'
         : '10 sparks each when you both pick the same · just for fun';
-  const roundWord = unit === 'question' ? 'Question' : unit === 'puzzle' ? 'Puzzle' : 'Pick';
+  const roundWord = unit === 'question' ? 'Question' : unit === 'puzzle' ? 'Puzzle' : unit === 'line' ? 'Line' : 'Pick';
 
   return `
     <div class="game-wrap">

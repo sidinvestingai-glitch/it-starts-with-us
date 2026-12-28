@@ -155,6 +155,40 @@ DRAW_WORDS = [
 ]
 
 
+FINISH_LINES = [
+    {"id": "fl_01", "kind": "question", "category": "finish", "text": "The first thing I noticed about you was ___."},
+    {"id": "fl_02", "kind": "question", "category": "finish", "text": "The fastest way to make me smile is ___."},
+    {"id": "fl_03", "kind": "question", "category": "finish", "text": "If we won a trip for two tomorrow, I would pack ___ first."},
+    {"id": "fl_04", "kind": "question", "category": "finish", "text": "The weirdest thing I would do for you is ___."},
+    {"id": "fl_05", "kind": "question", "category": "finish", "text": "Our couple superpower should be ___."},
+    {"id": "fl_06", "kind": "question", "category": "finish", "text": "A movie about us would be called ___."},
+    {"id": "fl_07", "kind": "question", "category": "finish", "text": "If we got a pet together, its name would be ___."},
+    {"id": "fl_08", "kind": "question", "category": "finish", "text": "The silliest thing I love about you is ___."},
+    {"id": "fl_09", "kind": "question", "category": "finish", "text": "The first thing I would do if I could teleport to you right now is ___."},
+    {"id": "fl_10", "kind": "question", "category": "finish", "text": "The most romantic thing we could do with ten dollars is ___."},
+    {"id": "fl_11", "kind": "question", "category": "finish", "text": "The biggest trouble we would get into together is ___."},
+    {"id": "fl_12", "kind": "question", "category": "finish", "text": "A new holiday just for us would be called ___, and we would celebrate it by ___."},
+    {"id": "fl_13", "kind": "question", "category": "finish", "text": "The thing I want to do to you when no one is watching is ___."},
+    {"id": "fl_14", "kind": "question", "category": "finish", "text": "If I had to describe your kiss in three words, they would be ___."},
+    {"id": "fl_15", "kind": "question", "category": "finish", "text": "One thing I would love to wake up to with you is ___."},
+    {"id": "fl_16", "kind": "question", "category": "finish", "text": "The cheesiest line that would totally work on me is ___."},
+    {"id": "fl_17", "kind": "question", "category": "finish", "text": "If our love story were a fairy tale, the title would be ___."},
+    {"id": "fl_18", "kind": "question", "category": "finish", "text": "The worst gift I could ever give you is ___."},
+    {"id": "fl_19", "kind": "question", "category": "finish", "text": "The best surprise I could plan for you is ___."},
+    {"id": "fl_20", "kind": "question", "category": "finish", "text": "If we could only eat one meal together forever, I would pick ___."},
+    {"id": "fl_21", "kind": "question", "category": "finish", "text": "My favorite sound in the world is ___."},
+    {"id": "fl_22", "kind": "question", "category": "finish", "text": "A rule for our relationship that should never change is ___."},
+    {"id": "fl_23", "kind": "question", "category": "finish", "text": "The funniest thing that has happened to us is ___."},
+    {"id": "fl_24", "kind": "question", "category": "finish", "text": "If someone looked through our chats, the most “us” thing they would find is ___."},
+    {"id": "fl_25", "kind": "question", "category": "finish", "text": "Something I want to whisper to you tonight is ___."},
+    {"id": "fl_26", "kind": "question", "category": "finish", "text": "The one thing I would grab if our house caught fire is ___ (after you, of course)."},
+    {"id": "fl_27", "kind": "question", "category": "finish", "text": "The place I would most like to kiss you right now is ___."},
+    {"id": "fl_28", "kind": "question", "category": "finish", "text": "If you opened my phone right now, the most “us” thing on it would be ___."},
+    {"id": "fl_29", "kind": "question", "category": "finish", "text": "If I could steal one thing from your place, it would be ___."},
+    {"id": "fl_30", "kind": "question", "category": "finish", "text": "The best part of a long call with you is ___."},
+]
+
+
 def answers_match(guess: str, truth: str) -> bool:
     def plain(text: str) -> str:
         words = re.sub(r"[^a-z0-9\s]", " ", (text or "").lower()).split()

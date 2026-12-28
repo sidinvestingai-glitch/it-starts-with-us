@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from flask import Flask, abort, jsonify, render_template, request, send_from_directory
 
 from games import (
-    DARES, DRAW_WORDS, KNOW_ME, PUZZLES, THIS_OR_THAT, TRUTHS, TWENTY_WORDS,
+    DARES, DRAW_WORDS, FINISH_LINES, KNOW_ME, PUZZLES, THIS_OR_THAT, TRUTHS, TWENTY_WORDS,
     answers_match, check_puzzle,
 )
 from questions import BUILTIN, BUILTIN_COUNTS, CATEGORY_META, PACK_KEYS
@@ -42,7 +42,7 @@ ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 ROOM_CODE_LEN = 6
 ONLINE_WINDOW_SECONDS = 20
 ROOM_TTL_DAYS = 30
-GAME_KINDS = ("questions", "puzzles", "thisorthat", "knowme")
+GAME_KINDS = ("questions", "puzzles", "thisorthat", "knowme", "finish")
 TTT_LINES = ((0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 6), (1, 4, 7), (2, 5, 8), (0, 4, 8), (2, 4, 6))
 MAX_DATE_IDEA_LEN = 90
 MAX_DATE_IDEAS = 60
@@ -1015,6 +1015,7 @@ def build_state(conn: sqlite3.Connection, code: str, player_id: str) -> dict:
             "puzzles": len(PUZZLES),
             "thisorthat": len(THIS_OR_THAT),
             "knowme": len(KNOW_ME),
+            "finish": len(FINISH_LINES),
         },
         "pack": room["pack"],
         "question_count": int(room["question_count"]),
@@ -1858,6 +1859,8 @@ def start_game(room_code: str):
                 pool = [dict(t) for t in THIS_OR_THAT]
             elif kind == "knowme":
                 pool = [dict(k) for k in KNOW_ME]
+            elif kind == "finish":
+                pool = [dict(line) for line in FINISH_LINES]
             else:
                 pack = room["pack"]
                 if pack == "mixed":
@@ -1928,7 +1931,7 @@ def submit_answer(room_code: str):
                 (room["code"], index, player["id"], text, now_iso()),
             )
             scores = json_dict(room["scores"])
-            gained = 10 if kind in ("questions", "knowme") else 0
+            gained = 10 if kind in ("questions", "knowme", "finish") else 0
             if kind == "puzzles" and check_puzzle(item, text):
                 gained += 10
             scores[player["id"]] = int(scores.get(player["id"], 0) or 0) + gained
@@ -1983,8 +1986,8 @@ def toggle_heart(room_code: str):
             player = auth_player(conn, room, require_token())
             if room["status"] != "playing" or room["round_state"] != "revealed":
                 raise ApiError("Hearts can be sent after you both reveal your answers.", 409)
-            if room["game_kind"] != "questions":
-                raise ApiError("Hearts are only for question night.", 409)
+            if room["game_kind"] not in ("questions", "finish"):
+                raise ApiError("Hearts are only for question night and Finish the line.", 409)
             partner = next(
                 (p for p in get_players(conn, room["code"]) if p["id"] != player["id"]), None
             )

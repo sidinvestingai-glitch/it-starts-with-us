@@ -1107,6 +1107,8 @@ dialog.modal[open] { animation: modalIn 0.22s ease both; }
 
 .pack-icon-knowme { background: #fbe4e9; }
 .q-badge-knowme { background: #fbe4e9; color: #a03a54; }
+.pack-icon-finish { background: #e3f0ea; }
+.q-badge-finish { background: #e3f0ea; color: #2f6b55; }
 .result-tag.is-neutral { background: #efeaf7; color: #5d4b94; }
 .role-tag {
   display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px;

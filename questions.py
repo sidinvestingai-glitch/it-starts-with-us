@@ -12,6 +12,7 @@ CATEGORY_META = {
     "puzzle": {"label": "Puzzle"},
     "thisorthat": {"label": "This or That"},
     "knowme": {"label": "Know me"},
+    "finish": {"label": "Finish the line"},
 }
 
 _QUESTIONS = {
