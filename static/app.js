@@ -908,10 +908,15 @@ function renderLobby(state) {
 
         <div class="lobby-section">
           <div class="block-head">
-            <h3 class="block-title">What shall we play?</h3>
+            <h3 class="block-title">Main games</h3>
             <span class="block-hint">Either of you can pick</span>
           </div>
           <div class="kind-grid">${kindTiles}</div>
+          <p class="lobby-jump">
+            <span class="lobby-jump-label">Want something shorter?</span>
+            <button type="button" class="jump-link" data-action="jump" data-target="quick-games">${icon('spark')} Quick games</button>
+            <button type="button" class="jump-link" data-action="jump" data-target="keepsakes">${icon('heart')} Keepsakes</button>
+          </p>
         </div>
 
         ${isQuestions ? `
@@ -2022,22 +2027,45 @@ function renderExtras(state) {
   if (key === S.extraKey) return;
   S.extraKey = key;
   const focus = captureFocus();
+  const quickCards = [
+    tttCard(state),
+    todCard(state),
+    twentyCard(state),
+    drawCard(state),
+    photoPuzzleCard(state),
+  ].filter(Boolean);
+  const keepsakeCards = [
+    dailyCard(state),
+    dateCard(state),
+    notesCard(state),
+    memoriesCard(state),
+  ].filter(Boolean);
   el.innerHTML = `
-    <div class="extras-head">
-      <p class="eyebrow">Just for you two</p>
-      <h2 class="section-title">A little extra love</h2>
-    </div>
-    <div class="extras-grid">
-      ${dailyCard(state)}
-      ${notesCard(state)}
-      ${tttCard(state)}
-      ${todCard(state)}
-      ${twentyCard(state)}
-      ${dateCard(state)}
-      ${drawCard(state)}
-      ${photoPuzzleCard(state)}
-      ${memoriesCard(state)}
-    </div>`;
+    <nav class="extra-nav" aria-label="Find games and keepsakes">
+      <span class="extra-nav-label">Find what you want</span>
+      <button type="button" class="jump-link" data-action="jump" data-target="quick-games">${icon('spark')} Quick games <span class="jump-count">${quickCards.length}</span></button>
+      <button type="button" class="jump-link" data-action="jump" data-target="keepsakes">${icon('heart')} Keepsakes <span class="jump-count">${keepsakeCards.length}</span></button>
+    </nav>
+    <section id="quick-games" class="extra-group" aria-labelledby="quick-games-title">
+      <div class="extras-head">
+        <p class="eyebrow">Quick games</p>
+        <h2 class="section-title" id="quick-games-title">Play something short together</h2>
+        <p class="extras-sub">Tic-tac-toe, Truth or Dare, 20 Questions, Draw &amp; guess, and your photo puzzle. No setup needed.</p>
+      </div>
+      <div class="extras-grid">
+        ${quickCards.join('')}
+      </div>
+    </section>
+    <section id="keepsakes" class="extra-group" aria-labelledby="keepsakes-title">
+      <div class="extras-head">
+        <p class="eyebrow">Keepsakes &amp; rituals</p>
+        <h2 class="section-title" id="keepsakes-title">Little things to keep for later</h2>
+        <p class="extras-sub">A daily question, your date jar, notes for each other, and your memory wall.</p>
+      </div>
+      <div class="extras-grid">
+        ${keepsakeCards.join('')}
+      </div>
+    </section>`;
   restoreFocus(focus);
   initDrawCanvas(state);
 }
@@ -2507,6 +2535,11 @@ async function handleActionClick(event) {
   }
   if (action === 'remind') {
     remindPartner();
+    return;
+  }
+  if (action === 'jump') {
+    const section = document.getElementById(target.dataset.target || '');
+    if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
   if (action === 'open-meeting') {
